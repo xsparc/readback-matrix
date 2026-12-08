@@ -1,0 +1,82 @@
+{
+  "authority": "advisory_only",
+  "criteria": [
+    {
+      "criterion_id": "security.threat-model",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Record assets, trust boundaries, abuse cases, secure defaults, and residual risks."
+    },
+    {
+      "criterion_id": "security.dependencies",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Inventory dependencies and provenance; review current vulnerability data and reproducible dependency resolution."
+    },
+    {
+      "criterion_id": "security.secrets",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Scan complete source and generated artifacts for secrets and private data with the existing hygiene boundary."
+    },
+    {
+      "criterion_id": "security.static-analysis",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Run a qualified language-specific static analysis recipe; record unavailable tools as blocked."
+    },
+    {
+      "criterion_id": "security.regression-tests",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Execute independent negative tests for applicable security requirements through the normal entry point."
+    },
+    {
+      "criterion_id": "security.independent-review",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Obtain independent review bound to the exact candidate and resolve security findings."
+    },
+    {
+      "criterion_id": "security.outgoing-hygiene",
+      "gate": "draft_publication",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Scan every outgoing revision, generated archive, log, and proposed public text using complete authoritative inventories."
+    },
+    {
+      "criterion_id": "security.ci-permissions",
+      "gate": "draft_publication",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Verify read-only CI, immutable action references, no persisted credentials, and no secrets in untrusted builds."
+    },
+    {
+      "criterion_id": "security.release-provenance",
+      "gate": "release",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Verify final artifact provenance, vulnerability disposition, reproducibility, and separately authorized release operations."
+    },
+    {
+      "criterion_id": "security.cli-inputs",
+      "gate": "local_candidate",
+      "outcome": "unverified",
+      "required": true,
+      "requirement": "Exercise malformed inputs, safe errors, and API/CLI compatibility."
+    }
+  ],
+  "domains": [
+    "build-library-cli"
+  ],
+  "kind": "project_security_plan",
+  "promotion_evidence": "EvidenceRecordV1",
+  "schema_version": 1,
+  "status": "unverified"
+}

@@ -1,0 +1,24 @@
+schema_version = 1
+project = "readback-matrix"
+
+[authority]
+source_priority = ["AGENTS.md", "docs/RFC.md", "ROADMAP.md"]
+dhf_is_authoritative = false
+
+[review]
+last_reviewed = "2026-12-08"
+review_due = "2027-03-08"
+
+[[requirements]]
+id = "RB-BASELINE"
+status = "implemented"
+statement = "Install and verify the public CLI with no runtime dependencies."
+implementation_refs = ["pyproject.toml", "src/readback_matrix/cli.py"]
+verification_refs = ["tests/test_cli.py", ".github/workflows/ci.yml"]
+design_refs = ["docs/RFC.md", "ROADMAP.md"]
+risk_refs = ["SECURITY.md"]
+
+[[work_items]]
+id = "RB-BOOTSTRAP"
+requirement_ids = ["RB-BASELINE"]
+approval_ref = "conversation:2026-12-08-readback-matrix-bootstrap"
