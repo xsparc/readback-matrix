@@ -1,0 +1,39 @@
+version = 1
+
+# Override these with the two installed Python interpreters using --bind.
+[tools]
+legacy = "causalspan-legacy-python"
+current = "causalspan-current-python"
+
+[writers.legacy]
+tool = "legacy"
+args = ["-I", "-m", "causalspan", "inspect", "{input}", "--counts-only"]
+
+[writers.envelope]
+tool = "current"
+args = ["-I", "-m", "causalspan", "inspect", "{input}", "--counts-only", "--counts-version", "1"]
+
+[readers.legacy]
+tool = "legacy"
+args = ["-I", "-m", "causalspan", "compare-counts", "{artifact}", "{artifact}"]
+
+[readers.current]
+tool = "current"
+args = ["-I", "-m", "causalspan", "compare-counts", "{artifact}", "{artifact}"]
+
+[verdicts.zero]
+exit = 0
+[verdicts.zero.json]
+"/delta" = { spans = 0, errors = 0, input_tokens = 0, output_tokens = 0, total_tokens = 0, model_spans_missing_usage = 0, dropped_items = 0, retries = 0, policy_denials = 0 }
+
+[verdicts.reject]
+exit = 2
+empty_stdout = true
+
+[expect.legacy]
+legacy = "zero"
+current = "zero"
+
+[expect.envelope]
+legacy = "reject"
+current = "zero"

@@ -1,14 +1,54 @@
 # Readback Matrix
 
-Test whether installed CLI versions can still read each other's files. The first milestone covers the two CausalSpan revisions in the [design](docs/RFC.md). See the [roadmap](ROADMAP.md) for acceptance criteria.
+Find out which installed CLI versions can read the files each writer produces. A versioned TOML manifest defines commands and expected outcomes. Readback runs each writer once, gives every reader its own copy of the same bytes, and reports the exact pair behind a mismatch. The runner uses the Python standard library.
 
-## Development
+## Try the CausalSpan matrix
 
-Use Python 3.11 or newer and uv. From the repository root:
+From this checkout, with Git, uv and Python 3.11 or newer installed:
 
 ```sh
 uv sync --locked
-uv run readback --version
+uv run python examples/causalspan/pilot.py
+```
+
+The first run fetches two pinned CausalSpan commits and installs each checkout with its own dependency lock under `.readback/causalspan/`. Subsequent runs reuse them. If you already have the commits, pass `--source PATH_TO_CAUSALSPAN_CLONE`. The pilot loads the upstream OTLP fixture, records the executable and artifact SHA-256 values, and checks these four observations:
+
+```text
+legacy -> legacy: zero PASS
+legacy -> current: zero PASS
+envelope -> legacy: reject PASS
+envelope -> current: zero PASS
+4 expectations met, 0 mismatches
+```
+
+The pilot then changes only the old reader’s expectation for the envelope. The engine returns 1 and identifies that pair. The pilot itself returns 0 when both controls behave as expected. The complete manifest includes all nine expected zero deltas. [CausalSpan matrix](examples/causalspan/counts.toml)
+
+## Run your own matrix
+
+```sh
+readback run matrix.toml --input fixture.bin --bind older=./bin/older --bind newer=./bin/newer --output retained
+```
+
+Run the installed command directly or prefix it with `uv run`. Use the installed native executable paths for your platform. `--output` is optional and must name a new directory. Its files are named by SHA-256. The lines beginning with `artifact` map writer IDs to their files. On interruption or setup failure, it can contain earlier completed writers.
+
+| Manifest section | Meaning |
+| --- | --- |
+| `version = 1` and `[tools]` | Bind each tool ID to an executable on PATH or a relative path from the manifest. A command-line binding resolves relative to the caller’s directory. |
+| `[writers.ID]` | Specify `tool` and an `args` array. Use `{input}` as a whole argument. Stdout becomes the artifact. |
+| `[readers.ID]` | Specify `tool` and `args` with at least one `{artifact}` argument. A reader can use it more than once. |
+| `[verdicts.ID]` | Require an integer `exit` code. Optionally require `empty_stdout = true` or use a `json` table of JSON Pointer keys and exact JSON values. An empty pointer selects the entire document. |
+| `[expect.WRITER]` | Assign a named verdict to each reader. Every pair needs an explicit expectation. |
+
+Exit 0 means every expectation matched. Exit 1 means one or more reader observations differed. Exit 2 means setup or execution failed, including a missing tool, a failed writer, or a timeout. A reader’s expected nonzero exit can pass its cell.
+
+## Boundaries
+
+Manifests execute trusted local tools. Child commands run without a shell, with a small environment allowlist and a fresh working directory per call. The runner admits 64 KiB manifests, up to 256 pairs, and inputs and completed stdout files up to 8 MiB. Each direct child gets 30 seconds. Streaming disk quotas and descendant-process cleanup are M2 work. Executable digests identify the selected files. The example also prints the upstream revisions because two Python environments can share identical interpreter bytes.
+
+## Development
+
+```sh
+uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
@@ -17,4 +57,4 @@ uv run python scripts/check_governance.py --strict
 uv build
 ```
 
-Apache-2.0. See [LICENSE](LICENSE).
+[Design](docs/RFC.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Apache-2.0 license](LICENSE)

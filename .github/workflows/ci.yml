@@ -32,3 +32,5 @@ jobs:
       - run: uv run --no-sync pytest -q
       - run: uv run --no-sync python scripts/check_governance.py --strict
       - run: uv build
+      - name: Verify two installed CausalSpan revisions and the negative control
+        run: uv run --no-sync python examples/causalspan/pilot.py

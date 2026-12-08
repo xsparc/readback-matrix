@@ -22,3 +22,17 @@ risk_refs = ["SECURITY.md"]
 id = "RB-BOOTSTRAP"
 requirement_ids = ["RB-BASELINE"]
 approval_ref = "conversation:2026-12-08-readback-matrix-bootstrap"
+
+[[requirements]]
+id = "RB-MATRIX"
+status = "implemented"
+statement = "Execute the complete declared writer/reader matrix and distinguish mismatches from setup failures."
+implementation_refs = ["src/readback_matrix/manifest.py", "src/readback_matrix/runner.py", "src/readback_matrix/cli.py"]
+verification_refs = ["tests/test_run.py", "tests/test_matrix.py", "examples/causalspan/pilot.py", "examples/causalspan/counts.toml"]
+design_refs = ["docs/RFC.md", "ROADMAP.md"]
+risk_refs = ["SECURITY.md", "README.md"]
+
+[[work_items]]
+id = "RB-M1"
+requirement_ids = ["RB-MATRIX"]
+approval_ref = "conversation:2026-12-08-readback-matrix-bootstrap"
