@@ -6,6 +6,11 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+from readback_matrix.manifest import parse
+from readback_matrix.runner import run_matrix
+
 
 def fixture(root: Path) -> tuple[Path, Path, Path]:
     source = root / "source.bin"
@@ -117,3 +122,26 @@ def test_child_gets_no_ambient_secret(tmp_path: Path) -> None:
     manifest.write_text(data, encoding="utf-8")
     with patch.dict(os.environ, READBACK_TEST_SECRET="private"):
         assert invoke(manifest, source, "--bind", f"py={sys.executable}").returncode == 0
+
+
+def test_reordered_mutating_readers_preserve_results(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    matrix = parse(manifest.read_bytes())
+    original = source.read_bytes()
+    for _ in range(2):
+        assert run_matrix(matrix, tmp_path, {"py": sys.executable}, original, None) == 0
+        entries = list(matrix.readers.items())[::-1]
+        matrix.readers.clear()
+        matrix.readers.update(entries)
+    assert source.read_bytes() == original
+    assert counter.read_bytes() == b"xx"
+
+
+@pytest.mark.parametrize("payload", ["bad", '{"x":1,"x":1}', '{"x":NaN}'])
+def test_malformed_reader_json_is_a_mismatch(tmp_path: Path, payload: str) -> None:
+    source, manifest, _ = fixture(tmp_path)
+    matrix = parse(manifest.read_bytes())
+    from readback_matrix.manifest import Command
+
+    matrix.readers["first"] = Command("py", ("-I", "-c", f"print({payload!r})", "{artifact}"))
+    assert run_matrix(matrix, tmp_path, {"py": sys.executable}, source.read_bytes(), None) == 1
