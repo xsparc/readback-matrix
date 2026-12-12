@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -104,8 +105,17 @@ def mismatch(verdict: Verdict, code: int, output: bytes) -> str | None:
 
 
 def run_matrix(
-    matrix: Matrix, base: Path, bindings: dict[str, str], source: bytes, output: Path | None
+    matrix: Matrix,
+    base: Path,
+    bindings: dict[str, str],
+    source: bytes,
+    output: Path | None,
+    *,
+    junit: bool = False,
 ) -> int:
+    if junit and output is None:
+        raise SetupError("--junit requires --output")
+    suite = ET.Element("testsuite", name="readback", tests=str(len(matrix.expectations)))
     if bindings.keys() - matrix.tools.keys():
         raise SetupError("unknown tool binding")
     programs = {
@@ -142,9 +152,20 @@ def run_matrix(
                 label = matrix.expectations[writer, reader]
                 reason = mismatch(matrix.verdicts[label], code, observed)
                 mismatches += int(reason is not None)
+                if junit:
+                    case = ET.SubElement(suite, "testcase", classname=writer, name=reader)
+                    properties = ET.SubElement(case, "properties")
+                    ET.SubElement(properties, "property", name="artifact_sha256", value=digest)
+                    ET.SubElement(properties, "property", name="expected_verdict", value=label)
+                    if reason is not None:
+                        ET.SubElement(case, "failure", type="mismatch", message=reason)
                 print(
                     f"{writer} -> {reader}: {label} " + (f"FAIL ({reason})" if reason else "PASS")
                 )
+    if junit and output is not None:
+        suite.set("failures", str(mismatches))
+        with (output / "junit.xml").open("xb") as stream:
+            ET.ElementTree(suite).write(stream, encoding="utf-8", xml_declaration=True)
     passed = len(matrix.expectations) - mismatches
     expectations = "expectation" if passed == 1 else "expectations"
     failures = "mismatch" if mismatches == 1 else "mismatches"
