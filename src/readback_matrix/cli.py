@@ -25,6 +25,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="override a tool with an installed executable",
     )
     run.add_argument("--output", type=Path, help="retain writer bytes in a new directory")
+    run.add_argument(
+        "--junit",
+        action="store_true",
+        help="write junit.xml beside retained writer bytes (requires --output)",
+    )
     args = parser.parse_args(argv)
     try:
         matrix = parse(read_small(args.manifest, 65536))
@@ -40,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             bindings,
             read_small(args.input, LIMIT),
             args.output,
+            junit=args.junit,
         )
     except SetupError as error:
         print(f"readback: {error}", file=sys.stderr)

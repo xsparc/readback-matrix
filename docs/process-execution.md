@@ -64,3 +64,10 @@ Python documents `start_new_session` and direct-child timeout handling in
 [subprocess](https://docs.python.org/3/library/subprocess.html).
 These sources were checked on 9 December 2026; they support the lifecycle design,
 not claims of security isolation or testing on every operating system.
+
+## JUnit and retries
+
+An oversized reader response interrupts the run with exit 2. Even if the
+writer completed, no JUnit suite is published for the incomplete matrix.
+A retained artifact can already exist. Supply a fresh output directory for
+a retry and consume only the report from a completed run.
