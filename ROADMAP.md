@@ -12,3 +12,8 @@
 - Golden files can overfit timestamps, paths, and incidental formatting. Check domain observations by default and use exact bytes only for a declared byte-level contract.
 - A rejected input can be mistaken for a tool crash. Require a known rejection signature and a valid control fixture for each reader.
 - Time-box the pilots to two maintainer-days. Stop if an ordinary pytest or Trycmd suite expresses both matrices, preserves failing bytes, and takes no longer to diagnose a seeded regression. Stop if fewer than two independent consumers need cross-version evidence or neither pilot informs an actual upgrade decision.
+
+## M3 increment — JUnit integration
+
+Completed runs can emit JUnit tied to retained artifact digests. The separate
+Rust pilot and versioned JSON remain future work. See `tests/test_run.py`.

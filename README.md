@@ -58,3 +58,14 @@ uv build
 ```
 
 [Design](docs/RFC.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Apache-2.0 license](LICENSE)
+
+## Collect JUnit results for a CI matrix
+
+Add `--output results --junit` to a normal `readback run` invocation.
+After all cells complete, `results/junit.xml` contains one testcase per
+writer/reader pair. Its properties record the expected verdict and the
+SHA-256 identifying the adjacent retained `.bin` file. A correctly expected
+reader rejection passes. A mismatch produces a failure and exit 1.
+Setup failures return 2 and do not produce a completed suite. Always use a
+new directory. The XML excludes command paths and captured streams, but
+the retained bytes can be sensitive. Upload only the XML if appropriate.

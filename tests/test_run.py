@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -117,3 +118,41 @@ def test_child_gets_no_ambient_secret(tmp_path: Path) -> None:
     manifest.write_text(data, encoding="utf-8")
     with patch.dict(os.environ, READBACK_TEST_SECRET="private"):
         assert invoke(manifest, source, "--bind", f"py={sys.executable}").returncode == 0
+
+
+def test_junit_records_every_cell_and_links_retained_artifact(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    for mismatch in (False, True):
+        out = tmp_path / str(mismatch)
+        if mismatch:
+            manifest.write_text(
+                manifest.read_text().replace(
+                    hashlib.sha256(source.read_bytes()).hexdigest(), "0" * 64
+                )
+            )
+        result = invoke(
+            manifest, source, "--bind", f"py={sys.executable}", "--output", str(out), "--junit"
+        )
+        assert result.returncode == int(mismatch)
+        suite = ET.parse(out / "junit.xml").getroot()
+        assert suite.get("tests") == "2"
+        assert suite.get("failures") == ("2" if mismatch else "0")
+        assert [c.get("name") for c in suite] == ["first", "second"]
+        for case in suite:
+            assert (case.find("failure") is not None) == mismatch
+            props = {p.get("name"): p.get("value") for p in case.findall("properties/property")}
+            assert props["expected_verdict"] == "digest"
+            assert (out / f"{props['artifact_sha256']}.bin").read_bytes() == source.read_bytes()
+        assert str(tmp_path) not in (out / "junit.xml").read_text()
+    assert counter.read_bytes() == b"xx"
+
+
+def test_junit_refuses_missing_output_and_incomplete_runs(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    args = ["--bind", f"py={sys.executable}", "--junit"]
+    assert invoke(manifest, source, *args).returncode == 2
+    assert not counter.exists()
+    manifest.write_text(manifest.read_text().replace("import pathlib,sys;", "raise SystemExit(7);"))
+    out = tmp_path / "results"
+    assert invoke(manifest, source, *args, "--output", str(out)).returncode == 2
+    assert not (out / "junit.xml").exists()
