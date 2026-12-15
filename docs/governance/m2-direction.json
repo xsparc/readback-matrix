@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "a9b26159f25fcad6f980cacf2b28d0835ac2e002",
+  "scanned_at": "2026-12-09",
+  "coverage": ["default branch", "PR history", "open issues", "roadmap", "tests", "CI", "platform process documentation"],
+  "findings": [{
+    "finding": "M1 checks stdout size after completion and times out only the direct child.",
+    "source_event_date": "2026-12-08",
+    "citations": ["src/readback_matrix/runner.py", "ROADMAP.md", "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects", "https://docs.python.org/3/library/subprocess.html"],
+    "confidence": "high",
+    "relevance": "Every writer and reader executes through this path.",
+    "direction_alignment": "Implements the already specified M2 acceptance criteria.",
+    "opportunity_or_risk": "Avoid unbounded capture storage and lingering descendants before expanding interop reports.",
+    "engineering_cost": "A bounded capture supervisor, Windows gated job launcher, and cross-platform lifecycle regressions.",
+    "disposition": "implement",
+    "roadmap_delta": "M2 implemented for review; M3 remains next.",
+    "verification_needed": "Windows/Linux, Python 3.11/3.14; exact output bounds, timeout, tree cleanup, mutated inputs, real pilot."
+  }],
+  "overall_recommendation": "Deliver M2 process lifecycle hardening before M3 report formats.",
+  "evidence_gaps": ["Deliberately escaping POSIX sessions and arbitrary tool-created files remain outside the trusted-tool cleanup contract."]
+}

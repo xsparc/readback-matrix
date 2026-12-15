@@ -43,7 +43,11 @@ Exit 0 means every expectation matched. Exit 1 means one or more reader observat
 
 ## Boundaries
 
-Manifests execute trusted local tools. Child commands run without a shell, with a small environment allowlist and a fresh working directory per call. The runner admits 64 KiB manifests, up to 256 pairs, and inputs and completed stdout files up to 8 MiB. Each direct child gets 30 seconds. Streaming disk quotas and descendant-process cleanup are M2 work. Executable digests identify the selected files. The example also prints the upstream revisions because two Python environments can share identical interpreter bytes.
+Manifests execute trusted local tools. Child commands run without a shell, with a small environment allowlist and a fresh working directory per call. The runner admits 64 KiB manifests, up to 256 pairs, and inputs and captured stdout up to 8 MiB. Stdout is captured in bounded memory; one excess byte fails execution immediately. Each invocation gets 30 seconds. Output overflow and timeout are setup failures, never expected reader rejections.
+
+On Windows, a gated launcher joins a kill-on-close job before starting the tool. On Linux and other POSIX systems, each tool starts a new session. The runner terminates the owned job or process group after success, failure, timeout, or interruption. Windows job assignment must succeed or the tool never starts. Tools that deliberately escape a POSIX process group are outside this cleanup contract. These controls do not restrict files a trusted tool writes itself or turn the runner into a sandbox.
+
+Executable digests identify the selected files. The example also prints the upstream revisions because two Python environments can share identical interpreter bytes. [M2 design and verification](docs/process-execution.md)
 
 ## Development
 

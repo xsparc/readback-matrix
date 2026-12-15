@@ -6,7 +6,7 @@ source_priority = ["AGENTS.md", "docs/RFC.md", "ROADMAP.md"]
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-12-08"
+last_reviewed = "2026-12-09"
 review_due = "2027-03-08"
 
 [[requirements]]
@@ -22,6 +22,20 @@ risk_refs = ["SECURITY.md"]
 id = "RB-BOOTSTRAP"
 requirement_ids = ["RB-BASELINE"]
 approval_ref = "conversation:2026-12-08-readback-matrix-bootstrap"
+
+[[requirements]]
+id = "RB-PROCESS-LIFECYCLE"
+status = "implemented"
+statement = "Bound captured output and terminate owned process trees on completion or failure."
+implementation_refs = ["src/readback_matrix/process.py", "src/readback_matrix/_windows_job.py", "src/readback_matrix/_worker.py", "src/readback_matrix/runner.py"]
+verification_refs = ["tests/test_process.py", "tests/test_run.py", ".github/workflows/ci.yml"]
+design_refs = ["docs/process-execution.md", "ROADMAP.md"]
+risk_refs = ["SECURITY.md", "README.md"]
+
+[[work_items]]
+id = "RB-M2"
+requirement_ids = ["RB-PROCESS-LIFECYCLE"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-development"
 
 [[requirements]]
 id = "RB-MATRIX"

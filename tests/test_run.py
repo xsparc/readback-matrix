@@ -7,6 +7,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+from readback_matrix.manifest import parse
+from readback_matrix.runner import run_matrix
+
 
 def fixture(root: Path) -> tuple[Path, Path, Path]:
     source = root / "source.bin"
@@ -120,6 +125,29 @@ def test_child_gets_no_ambient_secret(tmp_path: Path) -> None:
         assert invoke(manifest, source, "--bind", f"py={sys.executable}").returncode == 0
 
 
+def test_reordered_mutating_readers_preserve_results(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    matrix = parse(manifest.read_bytes())
+    original = source.read_bytes()
+    for _ in range(2):
+        assert run_matrix(matrix, tmp_path, {"py": sys.executable}, original, None) == 0
+        entries = list(matrix.readers.items())[::-1]
+        matrix.readers.clear()
+        matrix.readers.update(entries)
+    assert source.read_bytes() == original
+    assert counter.read_bytes() == b"xx"
+
+
+@pytest.mark.parametrize("payload", ["bad", '{"x":1,"x":1}', '{"x":NaN}'])
+def test_malformed_reader_json_is_a_mismatch(tmp_path: Path, payload: str) -> None:
+    source, manifest, _ = fixture(tmp_path)
+    matrix = parse(manifest.read_bytes())
+    from readback_matrix.manifest import Command
+
+    matrix.readers["first"] = Command("py", ("-I", "-c", f"print({payload!r})", "{artifact}"))
+    assert run_matrix(matrix, tmp_path, {"py": sys.executable}, source.read_bytes(), None) == 1
+
+
 def test_junit_records_every_cell_and_links_retained_artifact(tmp_path: Path) -> None:
     source, manifest, counter = fixture(tmp_path)
     for mismatch in (False, True):
@@ -156,3 +184,23 @@ def test_junit_refuses_missing_output_and_incomplete_runs(tmp_path: Path) -> Non
     out = tmp_path / "results"
     assert invoke(manifest, source, *args, "--output", str(out)).returncode == 2
     assert not (out / "junit.xml").exists()
+
+
+def test_reader_overflow_never_publishes_partial_junit(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    original = manifest.read_text()
+    manifest.write_text(
+        original.replace("import hashlib,json,pathlib,sys;", "print('private-value' * 800000);", 1)
+    )
+    args = ["--bind", f"py={sys.executable}", "--junit", "--output"]
+    out = tmp_path / "overflow"
+    result = invoke(manifest, source, *args, str(out))
+    assert result.returncode == 2
+    assert "stdout exceeds limit" in result.stderr
+    assert "private-value" not in result.stdout + result.stderr
+    assert not (out / "junit.xml").exists()
+    manifest.write_text(original)
+    next_run = tmp_path / "retry"
+    assert invoke(manifest, source, *args, str(next_run)).returncode == 0
+    assert ET.parse(next_run / "junit.xml").getroot().get("failures") == "0"
+    assert counter.read_bytes() == b"xx"

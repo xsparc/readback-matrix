@@ -5,12 +5,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .manifest import Command, Matrix, SetupError, Verdict, read_small
+from .manifest import Command, Matrix, SetupError, Verdict
+from .process import capture
 
 LIMIT = 8 * 1024 * 1024
 
@@ -40,22 +40,12 @@ def invoke(
     env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "PATH", "LANG") if k in os.environ}
     # Some native runtimes need a writable temp location. Keep it local to this call.
     env.update(TEMP=str(working), TMP=str(working), TMPDIR=str(working))
-    capture = working / "stdout.bin"
-    with capture.open("wb") as out:
-        try:
-            done = subprocess.run(
-                argv,
-                cwd=working,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=out,
-                stderr=subprocess.DEVNULL,
-                timeout=30,
-                check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise SetupError(f"could not complete tool: {spec.tool}") from exc
-    return done.returncode, read_small(capture, LIMIT)
+    try:
+        return capture(argv, working, env, limit=LIMIT, timeout=30)
+    except OSError as exc:
+        raise SetupError(f"could not complete tool: {spec.tool}") from exc
+    except SetupError as exc:
+        raise SetupError(f"{spec.tool}: {exc}") from exc
 
 
 def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:

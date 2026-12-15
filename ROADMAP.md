@@ -8,6 +8,10 @@
 
 ## Risks and kill criteria
 
+M1 is implemented. M2 is implemented for review in the current development branch;
+its Windows/Linux regression coverage and execution boundaries are described in
+[process execution](docs/process-execution.md). M3 remains the next interoperability milestone.
+
 - Version labels and executable hashes can miss interpreter or dependency drift. Require a lockfile digest or immutable environment identifier before comparing environments.
 - Golden files can overfit timestamps, paths, and incidental formatting. Check domain observations by default and use exact bytes only for a declared byte-level contract.
 - A rejected input can be mistaken for a tool crash. Require a known rejection signature and a valid control fixture for each reader.
