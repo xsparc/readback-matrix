@@ -73,3 +73,15 @@ reader rejection passes. A mismatch produces a failure and exit 1.
 Setup failures return 2 and do not produce a completed suite. Always use a
 new directory. The XML excludes command paths and captured streams, but
 the retained bytes can be sensitive. Upload only the XML if appropriate.
+
+## Compare results in automation
+
+Add `--json-report --output run-1` to a matrix run. After all cells finish,
+`run-1/results.json` records schema_version 1, the input SHA-256, executable
+digests by tool ID, a mismatch count and one cell per writer and reader.
+Each cell records both IDs, the expected verdict, observed exit code and
+artifact SHA-256. A null mismatch means the expectation held, including
+expected rejection. Open `<artifact_sha256>.bin` to inspect the exact input.
+The report excludes paths and child output. Treat labels, hashes and retained
+bytes as private. Combine with `--junit` if needed. Discard the directory on
+exit 2. Exit 1 still produces a complete report.
