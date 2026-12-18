@@ -19,5 +19,5 @@ its Windows/Linux regression coverage and execution boundaries are described in
 
 ## M3 increment — JUnit integration
 
-Completed runs can emit JUnit tied to retained artifact digests. The separate
-Rust pilot and versioned JSON remain future work. See `tests/test_run.py`.
+Completed runs can emit JUnit tied to retained artifact digests. Versioned JSON now links each observation to the same retained bytes.
+The separate Rust pilot remains future work. See `tests/test_run.py`.

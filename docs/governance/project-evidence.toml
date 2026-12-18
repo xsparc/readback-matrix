@@ -55,3 +55,8 @@ approval_ref = "conversation:2026-12-08-readback-matrix-bootstrap"
 id = "RB-M3-JUNIT"
 requirement_ids = ["RB-MATRIX"]
 approval_ref = "conversation:2026-12-12-portfolio-sweep"
+
+[[work_items]]
+id = "RB-M3-JSON"
+requirement_ids = ["RB-MATRIX"]
+approval_ref = "conversation:2026-12-15-portfolio-sweep"

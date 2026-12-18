@@ -30,6 +30,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="write junit.xml beside retained writer bytes (requires --output)",
     )
+    run.add_argument(
+        "--json-report",
+        action="store_true",
+        help="write versioned results.json beside retained artifacts (requires --output)",
+    )
     args = parser.parse_args(argv)
     try:
         matrix = parse(read_small(args.manifest, 65536))
@@ -46,6 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             read_small(args.input, LIMIT),
             args.output,
             junit=args.junit,
+            json_report=args.json_report,
         )
     except SetupError as error:
         print(f"readback: {error}", file=sys.stderr)

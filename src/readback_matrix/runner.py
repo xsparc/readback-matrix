@@ -102,9 +102,14 @@ def run_matrix(
     output: Path | None,
     *,
     junit: bool = False,
+    json_report: bool = False,
 ) -> int:
     if junit and output is None:
         raise SetupError("--junit requires --output")
+    if json_report and output is None:
+        raise SetupError("--json-report requires --output")
+    cells = []
+    tools = {}
     suite = ET.Element("testsuite", name="readback", tests=str(len(matrix.expectations)))
     if bindings.keys() - matrix.tools.keys():
         raise SetupError("unknown tool binding")
@@ -115,6 +120,7 @@ def run_matrix(
     for key, path in programs.items():
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        tools[key] = digest
         print(f"tool {key} sha256={digest}")
 
     if output is not None:
@@ -142,6 +148,17 @@ def run_matrix(
                 label = matrix.expectations[writer, reader]
                 reason = mismatch(matrix.verdicts[label], code, observed)
                 mismatches += int(reason is not None)
+                if json_report:
+                    cells.append(
+                        {
+                            "writer": writer,
+                            "reader": reader,
+                            "artifact_sha256": digest,
+                            "expected_verdict": label,
+                            "exit_code": code,
+                            "mismatch": reason,
+                        }
+                    )
                 if junit:
                     case = ET.SubElement(suite, "testcase", classname=writer, name=reader)
                     properties = ET.SubElement(case, "properties")
@@ -156,6 +173,17 @@ def run_matrix(
         suite.set("failures", str(mismatches))
         with (output / "junit.xml").open("xb") as stream:
             ET.ElementTree(suite).write(stream, encoding="utf-8", xml_declaration=True)
+    if json_report and output is not None:
+        report = {
+            "schema_version": 1,
+            "input_sha256": hashlib.sha256(source).hexdigest(),
+            "tool_sha256": tools,
+            "cells": cells,
+            "mismatches": mismatches,
+        }
+        with (output / "results.json").open("x", encoding="utf-8", newline="\n") as file:
+            json.dump(report, file, sort_keys=True, indent=2)
+            file.write("\n")
     passed = len(matrix.expectations) - mismatches
     expectations = "expectation" if passed == 1 else "expectations"
     failures = "mismatch" if mismatches == 1 else "mismatches"

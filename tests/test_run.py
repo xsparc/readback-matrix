@@ -159,9 +159,30 @@ def test_junit_records_every_cell_and_links_retained_artifact(tmp_path: Path) ->
                 )
             )
         result = invoke(
-            manifest, source, "--bind", f"py={sys.executable}", "--output", str(out), "--junit"
+            manifest,
+            source,
+            "--bind",
+            f"py={sys.executable}",
+            "--output",
+            str(out),
+            "--junit",
+            "--json-report",
         )
         assert result.returncode == int(mismatch)
+        raw = (out / "results.json").read_text()
+        assert str(tmp_path) not in raw and "import pathlib" not in raw
+        report = json.loads(raw)
+        assert report["schema_version"] == 1
+        assert report["input_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+        assert report["tool_sha256"] == {
+            "py": hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest()
+        }
+        assert report["mismatches"] == 2 * mismatch
+        assert [cell["reader"] for cell in report["cells"]] == ["first", "second"]
+        for cell in report["cells"]:
+            assert cell["artifact_sha256"] == report["input_sha256"]
+            assert cell["exit_code"] == 0
+            assert (cell["mismatch"] is not None) == mismatch
         suite = ET.parse(out / "junit.xml").getroot()
         assert suite.get("tests") == "2"
         assert suite.get("failures") == ("2" if mismatch else "0")
@@ -192,13 +213,16 @@ def test_reader_overflow_never_publishes_partial_junit(tmp_path: Path) -> None:
     manifest.write_text(
         original.replace("import hashlib,json,pathlib,sys;", "print('private-value' * 800000);", 1)
     )
-    args = ["--bind", f"py={sys.executable}", "--junit", "--output"]
+    assert invoke(manifest, source, "--json-report").returncode == 2
+    assert not counter.exists()
+    args = ["--bind", f"py={sys.executable}", "--junit", "--json-report", "--output"]
     out = tmp_path / "overflow"
     result = invoke(manifest, source, *args, str(out))
     assert result.returncode == 2
     assert "stdout exceeds limit" in result.stderr
     assert "private-value" not in result.stdout + result.stderr
     assert not (out / "junit.xml").exists()
+    assert not (out / "results.json").exists()
     manifest.write_text(original)
     next_run = tmp_path / "retry"
     assert invoke(manifest, source, *args, str(next_run)).returncode == 0
