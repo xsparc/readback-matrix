@@ -228,3 +228,49 @@ def test_reader_overflow_never_publishes_partial_junit(tmp_path: Path) -> None:
     assert invoke(manifest, source, *args, str(next_run)).returncode == 0
     assert ET.parse(next_run / "junit.xml").getroot().get("failures") == "0"
     assert counter.read_bytes() == b"xx"
+
+
+def test_history_pilot_requires_a_proven_failure_and_rejects_wrong_exit(tmp_path: Path) -> None:
+    pilot = Path(__file__).parents[1] / "examples" / "quorumlens"
+    matrix = parse((pilot / "pilot.toml").read_bytes())
+    assert matrix.readers["rust"].args == ("check", "{artifact}")
+    # Substitute a fixture reader so the Python suite requires no external checkout.
+    program = """
+import json, pathlib, sys
+raw = pathlib.Path(sys.argv[1]).read_bytes()
+if raw == b"{":
+    sys.exit(2)
+ops = json.loads(raw)["operations"]
+lost = ops[1]["outcome"]["value"] != ops[0]["action"]["value"]
+print(json.dumps({"verdict": "fail" if lost else "pass", "linearization": [] if lost else [1, 2]}))
+sys.exit(int(lost))
+"""
+    text = (
+        (pilot / "pilot.toml")
+        .read_text()
+        .replace('["check", "{artifact}"]', json.dumps(["-I", "-c", program, "{artifact}"]))
+    )
+    manifest = tmp_path / "matrix.toml"
+    for broken in (False, True):
+        out = tmp_path / str(broken)
+        manifest.write_text(
+            text.replace('rust = "violation"', 'rust = "invalid"') if broken else text
+        )
+        result = invoke(
+            manifest,
+            pilot / "history.json",
+            "--bind",
+            f"fixture={sys.executable}",
+            "--bind",
+            f"checker={sys.executable}",
+            "--json-report",
+            "--output",
+            str(out),
+        )
+        assert result.returncode == int(broken), result.stderr
+        report = json.loads((out / "results.json").read_bytes())
+        assert report["mismatches"] == int(broken)
+        assert [cell["exit_code"] for cell in report["cells"]] == [0, 1, 2]
+        for cell in report["cells"]:
+            digest = cell["artifact_sha256"]
+            assert hashlib.sha256((out / f"{digest}.bin").read_bytes()).hexdigest() == digest

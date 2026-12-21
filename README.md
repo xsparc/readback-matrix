@@ -85,3 +85,16 @@ expected rejection. Open `<artifact_sha256>.bin` to inspect the exact input.
 The report excludes paths and child output. Treat labels, hashes and retained
 bytes as private. Combine with `--junit` if needed. Discard the directory on
 exit 2. Exit 1 still produces a complete report.
+
+## Check QuorumLens histories
+
+With a trusted Python 3 interpreter and QuorumLens binary on PATH, run
+`readback run examples/quorumlens/pilot.toml --input examples/quorumlens/history.json --output history-run --json-report --junit`.
+Use --bind fixture=PATH and --bind checker=PATH for explicit executables.
+
+The Python writers preserve a valid history, change a completed read to
+lose a write, or truncate the JSON. The Rust reader must respectively
+produce a passing order, prove a violation or reject malformed bytes with
+empty stdout. Exit 2 alone could also indicate an exhausted search budget.
+Reproduce a cell with quorumlens check on its retained SHA-256 .bin file.
+Change the lost row to invalid in a copy to trigger exactly one mismatch.

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "operations": [
+    {
+      "id": 1,
+      "call": 0,
+      "completion": 1,
+      "action": {
+        "op": "put",
+        "key": "counter",
+        "value": "a"
+      },
+      "outcome": {
+        "status": "ok",
+        "value": null
+      }
+    },
+    {
+      "id": 2,
+      "call": 2,
+      "completion": 3,
+      "action": {
+        "op": "get",
+        "key": "counter"
+      },
+      "outcome": {
+        "status": "ok",
+        "value": "a"
+      }
+    }
+  ]
+}
