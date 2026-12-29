@@ -1,0 +1,44 @@
+version = 1
+
+[tools]
+fixture = "python"
+checker = "quorumlens"
+
+[writers.consistent]
+tool = "fixture"
+args = ["-I", "-c", "import pathlib,sys; sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())", "{input}"]
+
+[writers.lost]
+tool = "fixture"
+args = ["-I", "-c", "import json,pathlib,sys; h=json.loads(pathlib.Path(sys.argv[1]).read_bytes()); h['operations'][1]['outcome']['value']=None; print(json.dumps(h))", "{input}"]
+
+[writers.truncated]
+tool = "fixture"
+args = ["-I", "-c", "import pathlib,sys; sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes()[:1])", "{input}"]
+
+[readers.rust]
+tool = "checker"
+args = ["check", "{artifact}"]
+
+[verdicts.accept]
+exit = 0
+[verdicts.accept.json]
+"/verdict" = "pass"
+"/linearization" = [1, 2]
+
+[verdicts.violation]
+exit = 1
+[verdicts.violation.json]
+"/verdict" = "fail"
+"/linearization" = []
+
+[verdicts.invalid]
+exit = 2
+empty_stdout = true
+
+[expect.consistent]
+rust = "accept"
+[expect.lost]
+rust = "violation"
+[expect.truncated]
+rust = "invalid"

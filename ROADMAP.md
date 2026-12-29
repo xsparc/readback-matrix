@@ -20,4 +20,4 @@ its Windows/Linux regression coverage and execution boundaries are described in
 ## M3 increment — JUnit integration
 
 Completed runs can emit JUnit tied to retained artifact digests. Versioned JSON now links each observation to the same retained bytes.
-The separate Rust pilot remains future work. See `tests/test_run.py`.
+The QuorumLens pilot pairs synthetic Python writers with a Rust checker. See examples/quorumlens/pilot.toml and the retained-byte procedure in the README. See `tests/test_run.py`.
