@@ -7,7 +7,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from .manifest import SetupError, parse, read_small
-from .runner import LIMIT, run_matrix
+from .runner import LIMIT, replay_cell, run_matrix
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -17,13 +17,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = commands.add_parser("run", help="execute a trusted local compatibility matrix")
     run.add_argument("manifest", type=Path)
     run.add_argument("--input", required=True, type=Path, help="input fixture for every writer")
-    run.add_argument(
-        "--bind",
-        action="append",
-        default=[],
-        metavar="ID=EXECUTABLE",
-        help="override a tool with an installed executable",
-    )
+    replay = commands.add_parser("replay", help="recheck retained bytes with one trusted reader")
+    replay.add_argument("manifest", type=Path)
+    replay.add_argument("--writer", required=True)
+    replay.add_argument("--reader", required=True)
+    replay.add_argument("--artifact", required=True, type=Path)
+    replay.add_argument("--sha256", required=True)
+    for command in (run, replay):
+        command.add_argument(
+            "--bind",
+            action="append",
+            default=[],
+            metavar="ID=EXECUTABLE",
+            help="override a tool with an installed executable",
+        )
     run.add_argument("--output", type=Path, help="retain writer bytes in a new directory")
     run.add_argument(
         "--junit",
@@ -44,6 +51,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not sep or not value or name in bindings:
                 raise SetupError("expected a unique binding ID=EXECUTABLE")
             bindings[name] = value
+        if args.command == "replay":
+            return replay_cell(
+                matrix,
+                args.manifest.absolute().parent,
+                bindings,
+                args.writer,
+                args.reader,
+                read_small(args.artifact, LIMIT),
+                args.sha256,
+            )
         return run_matrix(
             matrix,
             args.manifest.absolute().parent,

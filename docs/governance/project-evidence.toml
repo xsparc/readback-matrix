@@ -65,3 +65,8 @@ approval_ref = "conversation:2026-12-15-portfolio-sweep"
 id = "RB-M3-QUORUMLENS"
 requirement_ids = ["RB-MATRIX"]
 approval_ref = "conversation:2026-12-21-portfolio-sweep"
+
+[[work_items]]
+id = "RB-REPLAY-CELL"
+requirement_ids = ["RB-MATRIX"]
+approval_ref = "conversation:2026-12-30-portfolio-sweep"
