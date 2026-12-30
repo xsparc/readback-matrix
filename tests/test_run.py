@@ -274,3 +274,45 @@ sys.exit(int(lost))
         for cell in report["cells"]:
             digest = cell["artifact_sha256"]
             assert hashlib.sha256((out / f"{digest}.bin").read_bytes()).hexdigest() == digest
+
+
+def test_replay_digest_bound_cell_without_writer(tmp_path: Path) -> None:
+    source, manifest, counter = fixture(tmp_path)
+    original = source.read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+
+    def replay(reader: str, expected: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-m",
+                "readback_matrix",
+                "replay",
+                str(manifest),
+                "--writer",
+                "bytes",
+                "--reader",
+                reader,
+                "--artifact",
+                str(source),
+                "--sha256",
+                expected,
+                "--bind",
+                f"py={sys.executable}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    assert replay("first", digest).returncode == 0
+    assert source.read_bytes() == original
+    assert replay("private-reader", digest).returncode == 2
+    source.write_bytes(b"different")
+    invalid = replay("second", digest)
+    assert invalid.returncode == 2 and "digest mismatch" in invalid.stderr
+    assert not invalid.stdout and str(tmp_path) not in invalid.stderr
+    result = replay("second", hashlib.sha256(b"different").hexdigest())
+    assert result.returncode == 1 and "JSON value differs" in result.stdout
+    assert source.read_bytes() == b"different" and not counter.exists()

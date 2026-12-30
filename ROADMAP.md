@@ -21,3 +21,5 @@ its Windows/Linux regression coverage and execution boundaries are described in
 
 Completed runs can emit JUnit tied to retained artifact digests. Versioned JSON now links each observation to the same retained bytes.
 The QuorumLens pilot pairs synthetic Python writers with a Rust checker. See examples/quorumlens/pilot.toml and the retained-byte procedure in the README. See `tests/test_run.py`.
+
+M3 replay uses the retained artifact and its recorded digest with a single current reader. See the replay CLI in README and tests/test_run.py.

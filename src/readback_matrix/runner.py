@@ -189,3 +189,37 @@ def run_matrix(
     failures = "mismatch" if mismatches == 1 else "mismatches"
     print(f"{passed} {expectations} met, {mismatches} {failures}")
     return int(bool(mismatches))
+
+
+def replay_cell(
+    matrix: Matrix,
+    base: Path,
+    bindings: dict[str, str],
+    writer: str,
+    reader: str,
+    artifact: bytes,
+    digest: str,
+) -> int:
+    """Evaluate the current expectation on a private copy without running the writer."""
+    if (writer, reader) not in matrix.expectations:
+        raise SetupError("unknown writer or reader")
+    if hashlib.sha256(artifact).hexdigest() != digest:
+        raise SetupError("retained artifact digest mismatch")
+    consumer = matrix.readers[reader]
+    tool = consumer.tool
+    if bindings.keys() - {tool}:
+        raise SetupError("only bind the selected reader tool")
+    program = (
+        executable(bindings[tool], Path.cwd(), tool)
+        if tool in bindings
+        else executable(matrix.tools[tool], base, tool)
+    )
+    with program.open("rb") as stream:
+        print(f"tool {tool} sha256={hashlib.file_digest(stream, 'sha256').hexdigest()}")
+    with TemporaryDirectory(prefix="readback-") as tmp:
+        code, observed = invoke(consumer, program, "{artifact}", artifact, Path(tmp) / "reader")
+    label = matrix.expectations[writer, reader]
+    reason = mismatch(matrix.verdicts[label], code, observed)
+    print(f"artifact {writer} sha256={digest}")
+    print(f"{writer} -> {reader}: {label} " + (f"FAIL ({reason})" if reason else "PASS"))
+    return int(reason is not None)

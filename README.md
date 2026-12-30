@@ -98,3 +98,13 @@ produce a passing order, prove a violation or reject malformed bytes with
 empty stdout. Exit 2 alone could also indicate an exhausted search budget.
 Reproduce a cell with quorumlens check on its retained SHA-256 .bin file.
 Change the lost row to invalid in a copy to trigger exactly one mismatch.
+
+## Reproduce a single cell
+
+Copy the writer, reader and artifact SHA-256 from a trusted results.json.
+Run `readback replay MATRIX.toml --writer WRITER --reader READER --artifact RUN/DIGEST.bin --sha256 DIGEST`.
+Bind only the selected reader tool if needed. The digest is checked before
+launch. The reader receives a disposable copy, and the writer never runs.
+Exit 0 means the current expectation held, 1 means mismatch and 2 means
+setup failure. Compare the printed executable digest with the old report.
+The manifest, bindings and dependencies still need independent review.
